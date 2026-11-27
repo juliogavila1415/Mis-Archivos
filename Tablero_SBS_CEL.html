@@ -76,6 +76,20 @@ table.hm{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric
 .hm td.c{color:#fff;font-weight:600}
 footer{border-top:1px solid var(--line);color:var(--mut);font-size:13px}
 footer .wrap{padding-top:16px;padding-bottom:28px}
+.datepick{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.datepick select{min-height:38px;border-radius:999px}
+.datepick select{width:auto!important;flex:0 0 auto}
+.chip.nav{padding:0 10px}
+.fig.xs{min-height:200px}
+table.tb tbody tr{cursor:pointer}
+table.tb tbody tr:hover td{background-color:var(--zone)}
+table.tb tbody tr:hover td.c{filter:brightness(1.08)}
+table.tb tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--co)}
+table.tb tr.sel td{font-weight:600}
+table.tb tr.sys td{border-bottom:2px solid var(--ink)}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:baseline}
+.hm td.bc,.hm th.bc{width:22%;min-width:90px;text-align:left;padding-left:0}
+.hb{display:block;height:12px;border-radius:2px}
 [hidden]{display:none!important}
 @media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.rank{max-height:none}}
 @media(max-width:600px){.tabs button{flex:1;padding:12px 8px}select{max-width:100%;width:100%}.sl{width:100%}.fig{min-height:300px}}
@@ -115,21 +129,23 @@ footer .wrap{padding-top:16px;padding-bottom:28px}
 
 <section id="v-afp" hidden>
  <div class="slicers"><div class="wrap">
-  <div class="sl"><span>AFP</span><div class="chips" id="a-afp"></div></div>
   <div class="sl"><span>Tipo de fondo</span><div class="chips" id="a-tipo"></div></div>
+  <div class="sl"><span>Mes de corte</span><div class="datepick"><button class="chip nav" id="a-prev" aria-label="Mes anterior">◀</button><select id="a-m" aria-label="Mes"></select><select id="a-y" aria-label="Año"></select><button class="chip nav" id="a-next" aria-label="Mes siguiente">▶</button><button class="chip" id="a-last">Último</button></div></div>
+  <div class="sl"><span>AFP en detalle</span><div class="chips" id="a-afp"></div></div>
   <div class="sl"><span>Rentabilidad</span><div class="chips" id="a-med"></div></div>
-  <div class="sl"><span>Horizonte</span><div class="chips" id="a-hor"></div></div>
-  <div class="sl"><span>Periodo</span><div class="chips" id="a-per"></div></div>
  </div></div>
  <main><div class="wrap">
   <h2 class="finding" id="a-find"></h2>
   <p class="sub" id="a-sub"></p>
   <div class="kpis" id="a-kpis"></div>
   <div class="grid">
-   <div class="panel"><h3 id="a-ch-t"></h3><p class="note">S/ millones; fondo más encaje legal. El color resaltado es el tipo de fondo elegido.</p><div class="legend" id="a-leg"></div><div class="fig" id="a-ch"><svg></svg><div class="tip"></div></div></div>
-   <div class="panel"><h3 id="a-sh-t"></h3><p class="note" id="a-sh-n"></p><div class="rank" id="a-sh"></div></div>
-   <div class="panel full"><h3 id="a-r-t"></h3><p class="note" id="a-r-n"></p><div class="legend" id="a-r-leg"></div><div class="fig sm" id="a-r"><svg></svg><div class="tip"></div></div></div>
-   <div class="panel full"><h3 id="a-hm-t"></h3><p class="note">Rentabilidad anualizada en %, último mes disponible. Más intenso = mayor rentabilidad dentro de cada columna.</p><div class="scroll"><table class="hm" id="a-hm"></table></div></div>
+   <div class="panel full"><h3 id="a-t-t"></h3><p class="note" id="a-t-n"></p><div class="scroll"><table class="hm tb" id="a-t"></table></div></div>
+   <div class="panel"><h3 id="a-sc-t"></h3><p class="note" id="a-sc-n"></p><div class="chips" id="a-hor" style="margin-bottom:6px"></div><div class="fig" id="a-sc"><svg></svg><div class="tip"></div></div></div>
+   <div class="panel"><h3 id="a-cp-t"></h3><p class="note">S/ millones y % de la cartera de la AFP. Clic para cambiar de tipo de fondo.</p><div class="rank" id="a-cp"></div></div>
+   <div class="panel full"><h3 id="a-r-t"></h3><p class="note" id="a-r-n"></p><div class="chips" id="a-per" style="margin-bottom:6px"></div><div class="legend" id="a-r-leg"></div><div class="fig sm" id="a-r"><svg></svg><div class="tip"></div></div>
+    <h3 id="a-c-t" style="margin-top:14px"></h3><p class="note">S/ millones; fondo más encaje legal.</p><div class="fig xs" id="a-c"><svg></svg><div class="tip"></div></div></div>
+   <div class="panel full"><h3 id="a-y-t"></h3><p class="note">Cifras al cierre de cada año (diciembre, o el último mes disponible). Clic en un año para usarlo como mes de corte.</p><div class="scroll"><table class="hm tb" id="a-yr"></table></div></div>
+   <div class="panel full"><h3 id="a-hm-t"></h3><p class="note">Rentabilidad anualizada en %. Más intenso = mayor rentabilidad dentro de cada columna; rojo = negativa.</p><div class="scroll"><table class="hm" id="a-hm"></table></div></div>
   </div>
  </div></main>
 </section>
@@ -182,6 +198,7 @@ function chart(box,o){
   }
   /* end labels */
   if(!narrow){const used=[];(o.stack?ser.map((sr,k)=>({sr,vals:stack[k],mid:true})):ser.map(sr=>({sr,vals:sr.vals}))).filter(x=>x.sr.label!==false).forEach(({sr,vals},k)=>{let i=n-1;while(i>=0&&vals[i]==null)i--;if(i<n-3)return;let y=Y(o.stack?((vals[i]+(k&&stack[k-1][i]!=null?stack[k-1][i]:0))/2):vals[i])+4;while(used.some(u=>Math.abs(u-y)<15))y+=15;if(y>H-m.b+4){y=H-m.b+4;while(used.some(u=>Math.abs(u-y)<15))y-=15}used.push(y);g+=`<text class="lab" x="${X(i)+6}" y="${y}" style="fill:${sr.color}">${esc(sr.short||sr.name)}</text>`})}
+  if(o.mark!=null&&o.mark>=0&&o.mark<n)g+=`<line x1="${X(o.mark)}" x2="${X(o.mark)}" y1="${m.t}" y2="${H-m.b}" stroke="var(--co)" stroke-width="2"/>`;
   g+=`<line id="hx" y1="${m.t}" y2="${H-m.b}" stroke="var(--mut)" stroke-dasharray="2 3" opacity="0"/><rect x="${m.l}" y="${m.t}" width="${W-m.l-m.r}" height="${H-m.t-m.b}" fill="transparent" id="hz"/>`;
   s.innerHTML=g;
   const hz=s.querySelector('#hz'),hx=s.querySelector('#hx');
@@ -192,6 +209,7 @@ function chart(box,o){
    tip.innerHTML=`<b>${fm(L[i])}</b>${rows}${tot}`;tip.style.display='block';
    const tw=tip.offsetWidth;tip.style.left=Math.min(Math.max(0,X(i)+12),W-tw)+'px';tip.style.top='8px'};
   hz.addEventListener('mousemove',mv);hz.addEventListener('touchmove',mv,{passive:true});
+  if(o.onPick){hz.style.cursor='pointer';hz.addEventListener('click',e=>{const r=s.getBoundingClientRect(),cx=e.clientX-r.left;o.onPick(Math.max(0,Math.min(n-1,Math.round((cx-m.l)/((W-m.l-m.r)/(n-1||1))))))})}
   hz.addEventListener('mouseleave',()=>{tip.style.display='none';hx.setAttribute('opacity',0)});
  };
  box._draw=draw;draw();
@@ -260,60 +278,126 @@ function renderF(){
 }
 
 /* ---------- AFP ---------- */
-const A={afp:'Sistema',tipo:'2',med:'Nominal',hor:'5',per:0};
+const A={afp:'Sistema',tipo:'2',med:'Real',hor:'5',per:120,d:null};
+const FUND={'0':'Protección de capital','1':'Conservador','2':'Mixto','3':'Crecimiento'};
+const HC={'1':'#e8541a','5':'#1240e0','10':'var(--ink)'};
+const heatBg=(v,lo,hi)=>{if(v==null)return'';const q=hi>lo?(v-lo)/(hi-lo):.5;return v<0?`background:color-mix(in srgb,#d81e10 ${45+(1-q)*40}%,transparent)`:`background:color-mix(in srgb,#1240e0 ${25+q*70}%,transparent);${q<.35?'color:var(--ink)':''}`};
+const pct=(v,d=1)=>v==null?'–':(v>0?'+':'')+num(v,d)+'%';
 function renderA(){
- const af=D.afp,L=af.fechas,n=L.length;
+ const af=D.afp,L=af.fechas,n=L.length,T=A.tipo,M=A.med.toLowerCase();
  const afps=af.afps.filter(a=>af.cart[a]);
- chips(document.getElementById('a-afp'),afps,A.afp,v=>{A.afp=v;renderA()});
- chips(document.getElementById('a-tipo'),['0','1','2','3'],A.tipo,v=>{A.tipo=v;renderA()},x=>'Tipo '+x);
- chips(document.getElementById('a-med'),['Nominal','Real'],A.med,v=>{A.med=v;renderA()});
- chips(document.getElementById('a-hor'),['1','5','10'],A.hor,v=>{A.hor=v;renderA()},x=>x+(x==='1'?' año':' años'));
- chips(document.getElementById('a-per'),PER.map(p=>p[0]),PER.find(p=>p[1]===A.per)[0],v=>{A.per=PER.find(p=>p[0]===v)[1];renderA()});
- const i0=A.per?Math.max(0,n-A.per):0;
- const C=af.cart[A.afp]||{};const totArr=L.map((_,i)=>{let s=0,any=false;for(const t of '0123'){const v=C[t]?.[i];if(v!=null){s+=v;any=true}}return any?s:null});
- const li=lastIdx(totArr);
- const sysTot=L.map((_,i)=>{let s=0;for(const t of '0123'){const v=af.cart.Sistema[t]?.[i];if(v!=null)s+=v}return s});
- const rk=`${A.med}|${A.hor}|${A.tipo}`;const rArr=af.rent[A.afp]?.[rk];const rl=lastIdx(rArr);
- const name=A.afp==='Sistema'?'el Sistema Privado de Pensiones':'AFP '+A.afp;
- const d12=delta(totArr,li);
- document.getElementById('a-find').textContent=li<0?'Sin datos':`${A.afp==='Sistema'?'El SPP':'AFP '+A.afp} administra S/ ${num(totArr[li]/1000,1)} mil millones a ${fm(L[li])}${d12!=null?`, ${d12>=0?'+':''}${num(d12/totArr[li-12]*100,Math.abs(d12/totArr[li-12]*100)<0.1?2:1)}% en 12 meses`:''}`;
- document.getElementById('a-sub').textContent=rl<0?`Rentabilidad ${A.med.toLowerCase()} a ${A.hor} año(s) del Fondo Tipo ${A.tipo}: no disponible para esta AFP.`:`Rentabilidad ${A.med.toLowerCase()} anualizada a ${A.hor} año(s) del Fondo Tipo ${A.tipo}: ${num(rArr[rl])}% a ${fm(L[rl])}.`;
+ const cv=(a,t,i)=>af.cart[a]?.[t]?.[i]??null;
+ const rs=(a,t,h)=>af.rent[a]?.[`${A.med}|${h}|${t}`];
+ const rv=(a,t,h,i)=>rs(a,t,h)?.[i]??null;
+ const tot=(a,i)=>{let s=0,any=false;for(const t of '0123'){const v=cv(a,t,i);if(v!=null){s+=v;any=true}}return any?s:null};
+ const shr=(a,t,i)=>{const v=cv(a,t,i),s=cv('Sistema',t,i);return v==null||!s?null:v/s*100};
+ const g12=(a,t,i)=>{const v=cv(a,t,i),p=cv(a,t,i-12);return v==null||p==null||!p?null:(v/p-1)*100};
+ if(A.d==null||A.d>=n)A.d=n-1;
+ const di=A.d,dl=fm(L[di]);
+ /* slicers */
+ chips(document.getElementById('a-tipo'),['0','1','2','3'],T,v=>{A.tipo=v;renderA()},x=>`Tipo ${x} · ${FUND[x]}`);
+ chips(document.getElementById('a-med'),['Real','Nominal'],A.med,v=>{A.med=v;renderA()});
+ const live=afps.filter(a=>a==='Sistema'||cv(a,T,di)!=null||['1','5','10'].some(h=>rv(a,T,h,di)!=null));
+ if(!live.includes(A.afp))A.afp='Sistema';
+ chips(document.getElementById('a-afp'),live,A.afp,v=>{A.afp=v;renderA()});
+ const years=[...new Set(L.map(s=>s.slice(0,4)))].reverse(),Y=L[di].slice(0,4);
+ const ySel=document.getElementById('a-y'),mSel=document.getElementById('a-m');
+ ySel.innerHTML=years.map(y=>`<option${y===Y?' selected':''}>${y}</option>`).join('');
+ mSel.innerHTML=L.map((s,i)=>[s,i]).filter(([s])=>s.startsWith(Y)).map(([s,i])=>`<option value="${i}"${i===di?' selected':''}>${MESES[+s.slice(5)-1]}</option>`).join('');
+ ySel.onchange=()=>{const y=ySel.value,mm=L[di].slice(5);let j=L.indexOf(y+'-'+mm);if(j<0){j=L.length-1;while(j>0&&!L[j].startsWith(y))j--}A.d=j;renderA()};
+ mSel.onchange=()=>{A.d=+mSel.value;renderA()};
+ document.getElementById('a-prev').onclick=()=>{if(A.d>0){A.d--;renderA()}};
+ document.getElementById('a-next').onclick=()=>{if(A.d<n-1){A.d++;renderA()}};
+ document.getElementById('a-last').onclick=()=>{A.d=n-1;renderA()};
+ document.getElementById('a-last').setAttribute('aria-pressed',di===n-1);
+ /* headline */
+ const who=A.afp==='Sistema'?'el SPP':'AFP '+A.afp,Who=A.afp==='Sistema'?'El SPP':'AFP '+A.afp;
+ const c0=cv(A.afp,T,di),r1=rv(A.afp,T,'1',di),r5=rv(A.afp,T,'5',di),r10=rv(A.afp,T,'10',di);
+ const rtxt=[['1 año',r1],['5 años',r5],['10 años',r10]].filter(x=>x[1]!=null).map(x=>`${pct(x[1],2)} a ${x[0]}`);
+ document.getElementById('a-find').textContent=c0==null?`${Who} no tiene Fondo Tipo ${T} en ${dl}`:`${Who} administra S/ ${num(c0/1000,1)} mil millones en el Fondo Tipo ${T} a ${dl}${rtxt.length?`, con rentabilidad ${M} de ${rtxt.join(', ')}`:''}`;
+ document.getElementById('a-sub').textContent=`Fondo Tipo ${T} (${FUND[T]}). Rentabilidad ${M} anualizada en %: muestra cuánto rindió el fondo en promedio por año en los últimos 1, 5 y 10 años hasta ${dl}${A.med==='Real'?', descontando la inflación':''}.`;
  /* KPIs */
- const share=li<0?null:totArr[li]/sysTot[li]*100,shPrev=li<12?null:totArr[li-12]/sysTot[li-12]*100;
- const ct=C[A.tipo],cl=lastIdx(ct);
- const r1=af.rent[A.afp]?.[`${A.med}|1|${A.tipo}`],r10=af.rent[A.afp]?.[`${A.med}|10|${A.tipo}`];
- const k=[
-  ['Cartera total (S/ mill.)',li<0?'–':num(totArr[li],0),d12==null?'':`${d12>=0?'▲ +':'▼ '}${num(d12,0)} vs. 12 meses`,d12==null?'nt':d12>=0?'up':'dn'],
-  ['Participación en el SPP',share==null?'–':num(share,1)+'%',shPrev==null||A.afp==='Sistema'?'':`${share-shPrev>=0?'▲ +':'▼ '}${num(share-shPrev,1)} pp vs. 12 meses`,shPrev==null?'nt':share>=shPrev?'up':'dn'],
-  [`Fondo Tipo ${A.tipo} (S/ mill.)`,cl<0?'–':num(ct[cl],0),cl<0||totArr[cl]==null?'':`${num(ct[cl]/totArr[cl]*100,1)}% de la cartera`,'nt'],
-  [`Rentab. ${A.med.toLowerCase()} 1 año`,lastIdx(r1)<0?'–':num(r1[lastIdx(r1)])+'%',`Fondo Tipo ${A.tipo}`,(r1?.[lastIdx(r1)]??0)>=0?'up':'dn'],
-  [`Rentab. ${A.med.toLowerCase()} 10 años`,lastIdx(r10)<0?'–':num(r10[lastIdx(r10)])+'%',`Fondo Tipo ${A.tipo}`,(r10?.[lastIdx(r10)]??0)>=0?'up':'dn']];
- document.getElementById('a-kpis').innerHTML=k.map(x=>`<div class="kpi" style="cursor:default"><div class="l">${esc(x[0])}</div><div class="big">${esc(x[1])}</div><div class="d ${x[3]}">${esc(x[2])||'&nbsp;'}</div></div>`).join('');
- /* stacked area */
- document.getElementById('a-ch-t').textContent=`Cartera administrada por tipo de fondo · ${A.afp==='Sistema'?'Sistema':A.afp}`;
- const ser=['0','1','2','3'].map(t=>({name:'Tipo '+t,vals:(C[t]||new Array(n).fill(null)).slice(i0),color:FC[+t],dim:t!==A.tipo}));
- document.getElementById('a-leg').innerHTML=ser.map(s=>`<span><i style="background:${s.color};height:10px"></i>${s.name}</span>`).join('');
- chart(document.getElementById('a-ch'),{labels:L.slice(i0),series:ser,stack:true,dec:0,unit:'S/ mill.'});
- /* market share */
- const cur=afps.filter(a=>a!=='Sistema').map(a=>{const c=af.cart[a];let s=0,any=false;for(const t of '0123'){const v=c[t]?.[n-1];if(v!=null){s+=v;any=true}}return{a,v:any?s:null}}).filter(x=>x.v).sort((a,b)=>b.v-a.v);
- const tt=cur.reduce((s,x)=>s+x.v,0);
- document.getElementById('a-sh-t').textContent=`Participación de mercado, ${fm(L[n-1])}`;
- document.getElementById('a-sh-n').textContent=`Cartera administrada total S/ ${num(tt/1000,1)} mil millones. Clic para seleccionar una AFP.`;
- document.getElementById('a-sh').innerHTML=cur.map(x=>`<div class="row ${x.a===A.afp?'sel':''}" data-a="${esc(x.a)}"><span class="n">${esc(x.a)}</span><span><span class="b" style="display:block;width:${x.v/cur[0].v*100}%;background:${x.a===A.afp?'var(--co)':AC[x.a]};opacity:${x.a===A.afp||A.afp==='Sistema'?1:.45}"></span></span><span class="v">${num(x.v/tt*100,1)}%</span></div>`).join('')+`<p class="note" style="margin-top:10px">${cur.map(x=>`${esc(x.a)}: S/ ${num(x.v,0)} mill.`).join(' · ')}</p>`;
- document.getElementById('a-sh').onclick=e=>{const r=e.target.closest('.row');if(r){A.afp=r.dataset.a;renderA()}};
- /* returns by AFP */
- const rs=afps.map(a=>({a,v:af.rent[a]?.[rk]})).filter(x=>x.v&&x.v.slice(i0).some(v=>v!=null)).map(x=>({name:x.a,vals:x.v.slice(i0),color:AC[x.a],w:x.a===A.afp?3:1.5,dash:x.a==='Sistema',dim:A.afp!=='Sistema'&&x.a!==A.afp&&x.a!=='Sistema'}));
- document.getElementById('a-r-t').textContent=`Rentabilidad ${A.med.toLowerCase()} anualizada a ${A.hor} año${A.hor==='1'?'':'s'} · Fondo Tipo ${A.tipo}, por AFP`;
+ const sh=shr(A.afp,T,di),shp=shr(A.afp,T,di-12),gr=g12(A.afp,T,di);
+ const dd=(h)=>{const a=rv(A.afp,T,h,di),b=rv(A.afp,T,h,di-12);return a==null||b==null?null:a-b};
+ const kp=[[`Cartera Fondo ${T} (S/ mill.)`,c0==null?'–':num(c0,0),gr==null?'':`${gr>=0?'▲':'▼'} ${pct(gr)} en 12 meses`,gr==null?'nt':gr>=0?'up':'dn'],
+  [`Participación en el Fondo ${T}`,A.afp==='Sistema'?'100%':sh==null?'–':num(sh,1)+'%',A.afp==='Sistema'||sh==null||shp==null?'del SPP':`${sh>=shp?'▲ +':'▼ '}${num(sh-shp,1)} pp en 12 meses`,A.afp==='Sistema'||shp==null?'nt':sh>=shp?'up':'dn'],
+  ...['1','5','10'].map(h=>{const v=rv(A.afp,T,h,di),d=dd(h);return[`Rentab. ${M} ${h} año${h==='1'?'':'s'}`,v==null?'–':num(v)+'%',d==null?'':`${d>=0?'▲ +':'▼ '}${num(d,2)} pp vs. hace 12 meses`,v==null?'nt':d==null?(v>=0?'up':'dn'):d>=0?'up':'dn']})];
+ document.getElementById('a-kpis').innerHTML=kp.map(x=>`<div class="kpi" style="cursor:default"><div class="l">${esc(x[0])}</div><div class="big ${x[1].startsWith('-')?'dn':''}">${esc(x[1])}</div><div class="d ${x[3]}">${esc(x[2])||'&nbsp;'}</div></div>`).join('');
+ /* main table: AFPs at cut date */
+ const rows=live.map(a=>({a,c:cv(a,T,di),s:a==='Sistema'?100:shr(a,T,di),g:g12(a,T,di),r:['1','5','10'].map(h=>rv(a,T,h,di))})).filter(x=>x.c!=null||x.r.some(v=>v!=null));
+ rows.sort((x,y)=>x.a==='Sistema'?-1:y.a==='Sistema'?1:(y.c??-1)-(x.c??-1));
+ const ag=rows.filter(x=>x.a!=='Sistema'),cmax=Math.max(...ag.map(x=>x.c||0),1);
+ const rng=[0,1,2].map(k=>{const v=rows.map(x=>x.r[k]).filter(v=>v!=null);return v.length?[Math.min(...v),Math.max(...v)]:[0,0]});
+ document.getElementById('a-t-t').textContent=`Rentabilidad ${M} y cartera administrada · Fondo Tipo ${T} · ${dl}`;
+ document.getElementById('a-t-n').textContent=`Cartera en S/ millones. Rentabilidad ${M} anualizada en %. Clic en una AFP para verla en detalle.${di<L.indexOf(af.flagAnn)?' Antes de ago-2009 la SBS publicaba rentabilidad acumulada; aquí está convertida a tasa anual.':''}`;
+ document.getElementById('a-t').innerHTML=`<thead><tr><th>AFP</th><th>Cartera Fondo ${T}</th><th class="bc"></th><th>Participación</th><th>Var. 12 meses</th><th>${A.med} 1 año</th><th>${A.med} 5 años</th><th>${A.med} 10 años</th></tr></thead><tbody>${rows.map(x=>`<tr class="${x.a===A.afp?'sel':''} ${x.a==='Sistema'?'sys':''}" data-a="${esc(x.a)}"><td><i class="dot" style="background:${AC[x.a]}"></i><b>${esc(x.a)}</b></td><td>${num(x.c,0)}</td><td class="bc">${x.a==='Sistema'||x.c==null?'':`<span class="hb" style="width:${x.c/cmax*100}%;background:${AC[x.a]}"></span>`}</td><td>${x.s==null?'–':num(x.s,1)+'%'}</td><td class="${x.g==null?'':x.g>=0?'up':'dn'}">${pct(x.g)}</td>${x.r.map((v,k)=>v==null?'<td class="nt">–</td>':`<td class="c" style="${heatBg(v,...rng[k])}">${num(v)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+ document.getElementById('a-t').onclick=e=>{const r=e.target.closest('tr[data-a]');if(r){A.afp=r.dataset.a;renderA()}};
+ /* scatter: size vs return */
+ chips(document.getElementById('a-hor'),['1','5','10'],A.hor,v=>{A.hor=v;renderA()},x=>x+(x==='1'?' año':' años'));
+ const hk=['1','5','10'].indexOf(A.hor);
+ document.getElementById('a-sc-t').textContent=`Tamaño vs. rentabilidad ${M} a ${A.hor} año${A.hor==='1'?'':'s'} · Fondo ${T}`;
+ const pts=ag.filter(x=>x.c!=null&&x.r[hk]!=null).map(x=>({name:x.a,x:x.c,y:x.r[hk],color:AC[x.a],sel:x.a===A.afp}));
+ const sysR=rows.find(x=>x.a==='Sistema')?.r[hk];
+ document.getElementById('a-sc-n').textContent=`Eje horizontal: cartera del Fondo ${T} (S/ mill.); el tamaño del círculo también es la cartera. Línea punteada: promedio del Sistema${sysR!=null?` (${num(sysR)}%)`:''}.`;
+ scatter(document.getElementById('a-sc'),{pts,ref:sysR,onPick:a=>{A.afp=a;renderA()}});
+ /* composition of selected AFP */
+ const tt=tot(A.afp,di);
+ document.getElementById('a-cp-t').textContent=`Cartera por tipo de fondo · ${A.afp} · ${dl}`;
+ const comp=['0','1','2','3'].map(t=>({t,v:cv(A.afp,t,di)}));const vm=Math.max(...comp.map(x=>x.v||0),1);
+ document.getElementById('a-cp').innerHTML=comp.map(x=>`<div class="row ${x.t===T?'sel':''}" data-t="${x.t}"><span class="n" title="${FUND[x.t]}">Tipo ${x.t}</span><span><span class="b" style="display:block;width:${(x.v||0)/vm*100}%;background:${FC[+x.t]}"></span></span><span class="v">${x.v==null?'–':num(x.v,0)}</span></div>`).join('')+`<div class="row tot" style="cursor:default"><span class="n"><b>Total</b></span><span></span><span class="v"><b>${num(tt,0)}</b></span></div><p class="note" style="margin-top:10px">${comp.filter(x=>x.v!=null&&tt).map(x=>`Tipo ${x.t}: ${num(x.v/tt*100,1)}%`).join(' · ')}</p>`;
+ document.getElementById('a-cp').onclick=e=>{const r=e.target.closest('.row[data-t]');if(r){A.tipo=r.dataset.t;renderA()}};
+ /* time series: returns 1/5/10 + portfolio, with cut-date marker */
+ chips(document.getElementById('a-per'),PER.map(p=>p[0]),PER.find(p=>p[1]===A.per)[0],v=>{A.per=PER.find(p=>p[0]===v)[1];renderA()});
+ const i0=A.per?Math.max(0,n-A.per):0;const mk=di>=i0?di-i0:null;const pick=i=>{A.d=i0+i;renderA()};
+ const ser=['1','5','10'].map(h=>({name:`${h} año${h==='1'?'':'s'}`,vals:(rs(A.afp,T,h)||[]).slice(i0),color:HC[h],w:h===A.hor?3:2})).filter(s=>s.vals.some(v=>v!=null));
+ document.getElementById('a-r-t').textContent=`Rentabilidad ${M} a 1, 5 y 10 años · ${A.afp} · Fondo Tipo ${T}`;
  const flagIdx=L.indexOf(af.flagAnn)-i0;
- document.getElementById('a-r-n').textContent=`En %. ${flagIdx>0?'La zona sombreada (hasta jul-2009) es rentabilidad acumulada convertida a tasa anual.':''} ${A.tipo==='2'&&L.indexOf(af.flagSingle)>i0?' Antes de dic-2005, fondo único.':''}`;
- document.getElementById('a-r-leg').innerHTML=rs.map(s=>`<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('')||'Sin datos para esta combinación.';
- chart(document.getElementById('a-r'),{labels:L.slice(i0),series:rs,unit:'%',shadeTo:flagIdx>0?flagIdx:null});
- /* heatmap */
- document.getElementById('a-hm-t').textContent=`Mapa de rentabilidad ${A.med.toLowerCase()} por AFP, tipo de fondo y horizonte`;
- const curA=['Sistema',...cur.map(x=>x.a)];const colsH=[];for(const t of '0123')for(const h of ['1','5','10'])colsH.push([t,h]);
- const val=(a,t,h)=>{const r=af.rent[a]?.[`${A.med}|${h}|${t}`];const j=lastIdx(r);return j>=n-2?r[j]:null};
- const rng={};colsH.forEach(([t,h])=>{const vs=curA.map(a=>val(a,t,h)).filter(v=>v!=null);rng[t+h]=[Math.min(...vs),Math.max(...vs)]});
- document.getElementById('a-hm').innerHTML=`<thead><tr><th></th>${['0','1','2','3'].map(t=>`<th colspan="3" style="text-align:center">Tipo ${t}</th>`).join('')}</tr><tr><th>AFP</th>${colsH.map(([t,h])=>`<th>${h}a</th>`).join('')}</tr></thead><tbody>${curA.map(a=>`<tr><td><b>${esc(a)}</b></td>${colsH.map(([t,h])=>{const v=val(a,t,h);if(v==null)return '<td class="nt">–</td>';const[lo,hi]=rng[t+h];const q=hi>lo?(v-lo)/(hi-lo):.5;const bg=v<0?`color-mix(in srgb,#d81e10 ${45+q*40}%,transparent)`:`color-mix(in srgb,#1240e0 ${25+q*70}%,transparent)`;return `<td class="c" style="background:${bg};${q<.35&&v>=0?'color:var(--ink)':''}">${num(v)}</td>`}).join('')}</tr>`).join('')}</tbody>`;
+ document.getElementById('a-r-n').textContent=`En % anual. La línea azul vertical marca el mes de corte; clic en el gráfico para moverlo.${flagIdx>0?' Zona sombreada (hasta jul-2009): rentabilidad acumulada convertida a tasa anual.':''}${T==='2'&&L.indexOf(af.flagSingle)>i0?' Antes de dic-2005 había un fondo único.':''}`;
+ document.getElementById('a-r-leg').innerHTML=ser.map(s=>`<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join('')||'Sin datos para esta combinación.';
+ chart(document.getElementById('a-r'),{labels:L.slice(i0),series:ser,unit:'%',shadeTo:flagIdx>0?flagIdx:null,mark:mk,onPick:pick});
+ document.getElementById('a-c-t').textContent=`Cartera administrada del Fondo Tipo ${T} · ${A.afp}`;
+ chart(document.getElementById('a-c'),{labels:L.slice(i0),series:[{name:`Fondo ${T}`,vals:(af.cart[A.afp]?.[T]||[]).slice(i0),color:FC[+T]===FC[0]?'#7d97f5':FC[+T],label:false}],stack:true,dec:0,unit:'S/ mill.',mark:mk,onPick:pick});
+ /* yearly table */
+ document.getElementById('a-y-t').textContent=`Evolución anual · ${A.afp} · Fondo Tipo ${T}`;
+ const yr=years.map(y=>{let j=-1;for(let i=n-1;i>=0;i--)if(L[i].startsWith(y)){j=i;break}return{y,j}}).map(({y,j})=>{const p=L.indexOf((+y-1)+L[j].slice(4));const c=cv(A.afp,T,j),cp=p>=0?cv(A.afp,T,p):null;return{y,j,c,g:c!=null&&cp?(c/cp-1)*100:null,s:A.afp==='Sistema'?(c==null?null:100):shr(A.afp,T,j),r:['1','5','10'].map(h=>rv(A.afp,T,h,j))}}).filter(x=>x.c!=null||x.r.some(v=>v!=null));
+ const yrng=[0,1,2].map(k=>{const v=yr.map(x=>x.r[k]).filter(v=>v!=null);return v.length?[Math.min(...v),Math.max(...v)]:[0,0]});
+ document.getElementById('a-yr').innerHTML=`<thead><tr><th>Año</th><th>Cierre</th><th>Cartera Fondo ${T}</th><th>Var. anual</th><th>Participación</th><th>${A.med} 1 año</th><th>${A.med} 5 años</th><th>${A.med} 10 años</th></tr></thead><tbody>${yr.map(x=>`<tr class="${x.y===Y?'sel':''}" data-j="${x.j}"><td><b>${x.y}</b></td><td class="nt">${fm(L[x.j])}</td><td>${num(x.c,0)}</td><td class="${x.g==null?'':x.g>=0?'up':'dn'}">${pct(x.g)}</td><td>${x.s==null?'–':num(x.s,1)+'%'}</td>${x.r.map((v,k)=>v==null?'<td class="nt">–</td>':`<td class="c" style="${heatBg(v,...yrng[k])}">${num(v)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+ document.getElementById('a-yr').onclick=e=>{const r=e.target.closest('tr[data-j]');if(r){A.d=+r.dataset.j;renderA()}};
+ /* heatmap: all fund types at cut date */
+ document.getElementById('a-hm-t').textContent=`Mapa de rentabilidad ${M} por AFP y tipo de fondo · ${dl}`;
+ const curA=afps.filter(a=>a==='Sistema'||tot(a,di)!=null).sort((x,y)=>x==='Sistema'?-1:y==='Sistema'?1:(tot(y,di)||0)-(tot(x,di)||0));
+ const colsH=[];for(const t of '0123')for(const h of ['1','5','10'])colsH.push([t,h]);
+ const hr={};colsH.forEach(([t,h])=>{const vs=curA.map(a=>rv(a,t,h,di)).filter(v=>v!=null);hr[t+h]=vs.length?[Math.min(...vs),Math.max(...vs)]:[0,0]});
+ document.getElementById('a-hm').innerHTML=`<thead><tr><th></th><th></th>${['0','1','2','3'].map(t=>`<th colspan="3" style="text-align:center">Tipo ${t}</th>`).join('')}</tr><tr><th>AFP</th><th>Cartera total</th>${colsH.map(([t,h])=>`<th>${h}a</th>`).join('')}</tr></thead><tbody>${curA.map(a=>`<tr><td><b>${esc(a)}</b></td><td>${num(tot(a,di),0)}</td>${colsH.map(([t,h])=>{const v=rv(a,t,h,di);return v==null?'<td class="nt">–</td>':`<td class="c" style="${heatBg(v,...hr[t+h])}">${num(v)}</td>`}).join('')}</tr>`).join('')}</tbody>`;
+}
+
+/* bubble scatter: x = portfolio, y = return */
+function scatter(box,o){
+ const s=box.querySelector('svg'),tip=box.querySelector('.tip');
+ const draw=()=>{
+  const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+  const P=o.pts;if(!P.length){s.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle">Sin datos para esta selección</text>`;return}
+  const m={l:48,r:20,t:24,b:40};
+  const xs=P.map(p=>p.x),ys=P.map(p=>p.y).concat(o.ref!=null?[o.ref]:[]);
+  let x1=Math.max(...xs)*1.12,x0=0;let y0=Math.min(...ys),y1=Math.max(...ys);const pd=(y1-y0)*.25||1;y0-=pd;y1+=pd;
+  const tx=ticksFor(x0,x1,W<420?3:5),ty=ticksFor(y0,y1,5);y0=Math.min(y0,ty[0]);y1=Math.max(y1,ty[ty.length-1]);x1=Math.max(x1,tx[tx.length-1]);
+  const X=v=>m.l+(v-x0)*(W-m.l-m.r)/(x1-x0||1),Yf=v=>m.t+(y1-v)*(H-m.t-m.b)/(y1-y0||1);
+  const rmax=Math.min(34,W/14),R=v=>Math.max(5,Math.sqrt(v/Math.max(...xs))*rmax);
+  let g='';
+  ty.forEach(v=>{g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Yf(v)}" y2="${Yf(v)}" stroke="var(--line)"/><text x="${m.l-6}" y="${Yf(v)+4}" text-anchor="end">${num(v,Number.isInteger(v)?0:1)}</text>`});
+  tx.forEach(v=>{g+=`<text x="${X(v)}" y="${H-m.b+18}" text-anchor="middle">${num(v/1000,v%1000?1:0)} mil</text>`});
+  g+=`<text x="${W-m.r}" y="${H-4}" text-anchor="end">Cartera (S/ mill.) →</text><text x="${m.l}" y="12">Rentabilidad %</text>`;
+  if(y0<0&&y1>0)g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Yf(0)}" y2="${Yf(0)}" stroke="var(--mut)"/>`;
+  if(o.ref!=null)g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Yf(o.ref)}" y2="${Yf(o.ref)}" stroke="var(--ink)" stroke-dasharray="5 4"/><text class="lab" x="${m.l+4}" y="${Yf(o.ref)-6}">Sistema</text>`;
+  P.slice().sort((a,b)=>b.x-a.x).forEach(p=>{g+=`<circle data-a="${esc(p.name)}" cx="${X(p.x)}" cy="${Yf(p.y)}" r="${R(p.x)}" fill="${p.color}" fill-opacity="${p.sel?.95:.7}" stroke="${p.sel?'var(--ink)':'var(--bg)'}" stroke-width="${p.sel?2.5:1.5}" style="cursor:pointer"/>`});
+  P.forEach(p=>{g+=`<text class="lab" x="${X(p.x)}" y="${Yf(p.y)-R(p.x)-6}" text-anchor="middle" style="fill:${p.color}">${esc(p.name)} ${num(p.y)}%</text>`});
+  s.innerHTML=g;
+  s.onmousemove=e=>{const c=e.target.closest('circle');if(!c){tip.style.display='none';return}const p=P.find(q=>q.name===c.dataset.a);tip.innerHTML=`<b>${esc(p.name)}</b><div>Cartera: <b>S/ ${num(p.x,0)} mill.</b></div><div>Rentabilidad: <b>${num(p.y)}%</b></div>`;tip.style.display='block';const r=s.getBoundingClientRect();tip.style.left=Math.min(e.clientX-r.left+12,W-tip.offsetWidth)+'px';tip.style.top=Math.max(0,e.clientY-r.top-50)+'px'};
+  s.onmouseleave=()=>{tip.style.display='none'};
+  s.onclick=e=>{const c=e.target.closest('circle');if(c&&o.onPick)o.onPick(c.dataset.a)};
+ };
+ box._draw=draw;draw();
+ if(!box._ro){box._ro=new ResizeObserver(()=>box._draw&&box._draw());box._ro.observe(s)}
 }
 
 /* ---------- tabs ---------- */
